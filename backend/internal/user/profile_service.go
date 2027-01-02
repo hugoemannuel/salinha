@@ -49,7 +49,7 @@ type ProfileService struct {
 	repo   profileRepo
 	events ProfileEvents
 	links  linkResolver
-	// banned: o perfil de quem o time baniu some para os outros (nulo: ninguém).
+	// banned: o perfil de quem o time baniu aparece como "Conta banida" (nulo: ninguém).
 	banned func(ctx context.Context, userID string) (bool, error)
 }
 
@@ -81,8 +81,12 @@ func (s *ProfileService) Profile(ctx context.Context, viewerID, userID string) (
 	if viewerID == userID {
 		return forViewer(u.Public(u.Status), relationship.Self), nil
 	}
-	if err := s.visible(ctx, userID); err != nil {
+	banned, err := s.isBanned(ctx, userID)
+	if err != nil {
 		return PublicProfile{}, err
+	}
+	if banned {
+		return u.bannedProfile(), nil
 	}
 	kind, err := s.links.Between(ctx, viewerID, userID)
 	if err != nil {
