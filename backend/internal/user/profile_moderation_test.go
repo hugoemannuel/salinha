@@ -2,9 +2,16 @@ package user
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
+	"strings"
 	"testing"
+
+	"gin-quickstart/backend/internal/namestyle"
+	"gin-quickstart/backend/internal/profiletheme"
+	"gin-quickstart/backend/internal/relationship"
 )
 
 func TestCleanProfileTiraSoOQueFoiPedido(t *testing.T) {
@@ -35,16 +42,35 @@ func TestCleanProfileTiraSoOQueFoiPedido(t *testing.T) {
 	}
 }
 
-func TestPerfilBanidoSomeParaOsOutros(t *testing.T) {
+// Antes o perfil do banido respondia 404 e o cartão não abria; agora ele abre
+// como "Conta banida", sem nada do que a pessoa pôs no perfil.
+func TestPerfilBanidoApareceComoContaBanida(t *testing.T) {
 	env := newProfileEnv(t)
 	path := "/api/users/" + otherID + "/profile"
+	url := "/foto.png"
+	u := env.repo.users[otherID]
+	u.AvatarURL, u.BannerURL, u.Bio, u.StatusText, u.Pronouns = &url, &url, "bio", "nota", "ela/dela"
+	u.Links = []ProfileLink{{URL: "https://exemplo.com"}}
 	env.h.SetBanned(func(_ context.Context, id string) (bool, error) { return id == otherID, nil })
-	if rec := env.do(t, http.MethodGet, path, nil, ""); rec.Code != http.StatusNotFound {
-		t.Fatalf("banido = %d", rec.Code)
+
+	rec := env.do(t, http.MethodGet, path, nil, "")
+	var got PublicProfile
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
+		t.Fatalf("banido = %d (%v)", rec.Code, err)
 	}
+	want := PublicProfile{ID: otherID, DisplayName: "Conta banida", Links: []ProfileLink{}, Status: "offline",
+		NameStyle: namestyle.Default(), ProfileTheme: profiletheme.Default(), Relationship: relationship.None, CreatedAt: got.CreatedAt}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("perfil = %+v\nquer   = %+v", got, want)
+	}
+
 	env.h.SetBanned(func(context.Context, string) (bool, error) { return false, nil })
-	if rec := env.do(t, http.MethodGet, path, nil, ""); rec.Code != http.StatusOK {
-		t.Fatalf("normal = %d", rec.Code)
+	if rec := env.do(t, http.MethodGet, path, nil, ""); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"bio":"bio"`) {
+		t.Fatalf("normal = %d %s", rec.Code, rec.Body)
+	}
+	env.h.SetBanned(func(context.Context, string) (bool, error) { return false, errors.New("banco fora") })
+	if rec := env.do(t, http.MethodGet, path, nil, ""); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("sem saber se foi banido = %d", rec.Code)
 	}
 }
 
