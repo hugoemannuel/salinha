@@ -62,5 +62,7 @@ ouvi-la e punir. Forças:
 - Boas: nenhum ponto novo de checagem de acesso; o histórico da denúncia conta a história inteira.
 - Ruins: o e-mail do banido fica preso à conta, mas nada impede uma conta nova com outro e-mail. Imagem de denúncia não é
   apagada do disco.
-- A pessoa banida some da busca e o perfil responde 404, mas o nome continua nas mensagens que ela já mandou e na lista de
-  membros dos servidores.
+- A pessoa banida some da busca, mas o nome continua nas mensagens que ela já mandou e na lista de membros dos servidores.
+- **Mudou em 2027-01-02:** o perfil de quem foi banido deixou de responder 404 (o cartão não abria e parecia defeito). Agora ele
+  vem como "Conta banida", sem foto, textos, links, `@` nem atalhos, e nunca diz o motivo. É só no backend, então vale também
+  para o app antigo.

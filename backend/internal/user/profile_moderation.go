@@ -1,6 +1,12 @@
 package user
 
-import "context"
+import (
+	"context"
+
+	"gin-quickstart/backend/internal/namestyle"
+	"gin-quickstart/backend/internal/profiletheme"
+	"gin-quickstart/backend/internal/relationship"
+)
 
 // O que o time da Salinha faz com um perfil denunciado (ADR 0132).
 
@@ -9,16 +15,22 @@ func (h *ProfileHandler) SetBanned(fn func(ctx context.Context, userID string) (
 	h.service.banned = fn
 }
 
-// visible: ErrUserNotFound para o perfil de uma conta banida.
-func (s *ProfileService) visible(ctx context.Context, userID string) error {
+// bannedName: o nome no cartão de uma conta banida.
+const bannedName = "Conta banida"
+
+func (s *ProfileService) isBanned(ctx context.Context, userID string) (bool, error) {
 	if s.banned == nil {
-		return nil
+		return false, nil
 	}
-	banned, err := s.banned(ctx, userID)
-	if err == nil && banned {
-		return ErrUserNotFound
-	}
-	return err
+	return s.banned(ctx, userID)
+}
+
+// bannedProfile: o que os outros veem de uma conta banida. Nada do que a pessoa
+// pôs no perfil aparece, nem o motivo. Sem vínculo, o cartão também não mostra o
+// @ nem os atalhos de mensagem e amizade.
+func (u *User) bannedProfile() PublicProfile {
+	blank := User{ID: u.ID, DisplayName: bannedName, NameStyle: namestyle.Default(), ProfileTheme: profiletheme.Default(), CreatedAt: u.CreatedAt}
+	return forViewer(blank.Public("offline"), relationship.None)
 }
 
 // Cleanup: o que sai do perfil global. StatusText é a nota inteira, com a música.

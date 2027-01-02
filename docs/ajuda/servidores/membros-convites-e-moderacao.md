@@ -109,6 +109,8 @@ A equipe da Salinha e os **moderadores globais**, pessoas escolhidas por ela, po
 
 Quem foi suspenso ou banido vê o motivo ao tentar entrar.
 
+Para as outras pessoas, o perfil de quem foi banido aparece como **Conta banida**, sem foto nem informações. O motivo não é mostrado a ninguém.
+
 ### Registro de auditoria
 
 A seção **Registro de auditoria** (exige **Ver registro de auditoria**, que vem desligada no `@everyone`) mantém o histórico dos **últimos 90 dias** de ações administrativas e de moderação — como alterações de cargos e canais, expulsões, banimentos, castigos e mudanças no servidor — permitindo filtrar por autor e tipo de ação.
